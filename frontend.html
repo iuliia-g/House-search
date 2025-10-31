@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <title>Talonhakujärjestelmä</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>Talonhakujärjestelmä</h1>
+
+  <section>
+    <h2>Haku</h2>
+    <input id="hakuKatu" placeholder="Katu">
+    <input id="hakuMakuuhuoneet" type="number" placeholder="Makuuhuoneet">
+    <input id="hakuKylpyhuoneet" type="number" placeholder="Kylpyhuoneet">
+    <button id="btnHae">Hae</button>
+  </section>
+
+  <section>
+    <h2>Lisää talo</h2>
+    <input id="lisaKatu" placeholder="Katu">
+    <input id="lisaMakuuhuoneet" type="number" placeholder="Makuuhuoneet">
+    <input id="lisaKylpyhuoneet" type="number" placeholder="Kylpyhuoneet">
+    <button id="btnLisa">Lisää</button>
+  </section>
+
+  <section>
+    <h2>Muokkaa taloa</h2>
+    <input id="muokkaaId" type="number" placeholder="ID">
+    <input id="muokkaaKatu" placeholder="Katu">
+    <input id="muokkaaMakuuhuoneet" type="number" placeholder="Makuuhuoneet">
+    <input id="muokkaaKylpyhuoneet" type="number" placeholder="Kylpyhuoneet">
+    <button id="btnMuokkaa">Muokkaa</button>
+  </section>
+
+  <section>
+    <h2>Poista talo</h2>
+    <input id="poistaId" type="number" placeholder="ID">
+    <button id="btnPoista">Poista</button>
+  </section>
+
+  <h2>Tulokset</h2>
+  <div id="results"></div>
+
+<script>
+const API = "api.php";
+
+// render a table from array of objects
+function renderTable(data) {
+  if (!Array.isArray(data) || data.length === 0) {
+    return '<div class="empty">Ei tuloksia.</div>';
+  }
+  let html = '<table><thead><tr>';
+  Object.keys(data[0]).forEach(k => html += `<th>${k}</th>`);
+  html += '</tr></thead><tbody>';
+  data.forEach(row => {
+    html += '<tr>';
+    Object.values(row).forEach(v => html += `<td>${v}</td>`);
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+async function haeTalot() {
+  const katu = encodeURIComponent(document.getElementById("hakuKatu").value);
+  const mak = document.getElementById("hakuMakuuhuoneet").value;
+  const kyl = document.getElementById("hakuKylpyhuoneet").value;
+  const q = `?katu=${katu}&makuuhuoneet=${mak}&kylpyhuoneet=${kyl}`;
+  const res = await fetch(API + q);
+  const data = await res.json();
+  document.getElementById("results").innerHTML = renderTable(data);
+}
+
+async function lisaaTalo() {
+  const payload = {
+    katu: document.getElementById("lisaKatu").value,
+    makuuhuoneet: parseInt(document.getElementById("lisaMakuuhuoneet").value) || 0,
+    kylpyhuoneet: parseInt(document.getElementById("lisaKylpyhuoneet").value) || 0
+  };
+  const res = await fetch(API, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  document.getElementById("results").textContent = JSON.stringify(data, null, 2);
+}
+
+async function muokkaaTalo() {
+  const payload = {
+    id: parseInt(document.getElementById("muokkaaId").value) || 0,
+    katu: document.getElementById("muokkaaKatu").value,
+    makuuhuoneet: parseInt(document.getElementById("muokkaaMakuuhuoneet").value) || 0,
+    kylpyhuoneet: parseInt(document.getElementById("muokkaaKylpyhuoneet").value) || 0
+  };
+  const res = await fetch(API, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  document.getElementById("results").textContent = JSON.stringify(data, null, 2);
+}
+
+async function poistaTalo() {
+  const id = parseInt(document.getElementById("poistaId").value) || 0;
+  const res = await fetch(API + '?id=' + id, { method: "DELETE" });
+  const data = await res.json();
+  document.getElementById("results").textContent = JSON.stringify(data, null, 2);
+}
+
+// attach listeners
+document.getElementById("btnHae").addEventListener("click", haeTalot);
+document.getElementById("btnLisa").addEventListener("click", lisaaTalo);
+document.getElementById("btnMuokkaa").addEventListener("click", muokkaaTalo);
+document.getElementById("btnPoista").addEventListener("click", poistaTalo);
+
+// initial load
+haeTalot();
+</script>
+</body>
+</html>
